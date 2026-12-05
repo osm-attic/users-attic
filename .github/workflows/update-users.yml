@@ -1,0 +1,38 @@
+name: Update OSM users
+
+on:
+  schedule:
+    - cron: '15 15 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-osm-users
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Configure Git author
+        run: |
+          git config user.name 'Anubis'
+          git config user.email 'anubis@hell.com'
+
+      - name: Update UID index
+        run: python3 update_uid.py --start-sequence 6664000 --planet-url https://planet.maps.mail.ru --no-amend-state
+
+      - name: Rebuild username index
+        run: python3 build_username_index.py
+
+      - name: Push commits
+        run: git push origin HEAD:master
